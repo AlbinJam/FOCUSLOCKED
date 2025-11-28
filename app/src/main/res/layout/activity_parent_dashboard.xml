@@ -28,8 +28,8 @@
 
     <Button
         android:id="@+id/btnOptions"
-        android:text="@string/parent_dashboard_options"
-        android:layout_marginTop="16dp"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"/>
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/parent_dashboard_options" />
 </LinearLayout>

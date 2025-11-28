@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -19,65 +18,115 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import com.focuslock2.ui.theme.FocusLock2Theme
 
 class ParentDashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            ParentDashboardScreen()
+            FocusLock2Theme {
+                ParentDashboardScreen()
+            }
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun ParentDashboardScreen() {
         var selectedTab by remember { mutableIntStateOf(0) }
         val tabs = listOf("Set Apps", "Set Tasks")
         val ctx = LocalContext.current
         var requirePin by remember { mutableStateOf(Storage.getRequirePin(ctx)) }
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Button(onClick = {
-                    ctx.startActivity(Intent(ctx, CompletionLogsActivity::class.java))
-                }) { Text("View Logs") }
-                Button(onClick = {
-                    ctx.startActivity(Intent(ctx, OptionsActivity::class.java))
-                }) { Text("Options") }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Button(onClick = {
-                    ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }) { Text("Enable App Lock") }
-                Button(onClick = {
-                    ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
-                }) { Text("Enable Overlay") }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Require PIN to complete tasks", modifier = Modifier.weight(1f))
-                Switch(checked = requirePin, onCheckedChange = {
-                    requirePin = it
-                    Storage.setRequirePin(ctx, it)
-                })
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            TabRow(selectedTabIndex = selectedTab) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(selected = selectedTab == index, onClick = { selectedTab = index }) {
-                        Text(text = title, modifier = Modifier.padding(16.dp))
+
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)) {
+
+                Text(
+                    "Parent Dashboard",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { ctx.startActivity(Intent(ctx, CompletionLogsActivity::class.java)) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("View Logs") }
+                    FilledTonalButton(
+                        onClick = { ctx.startActivity(Intent(ctx, OptionsActivity::class.java)) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Options") }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Enable Lock", fontSize = 12.sp) }
+                    OutlinedButton(
+                        onClick = { ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Enable Overlay", fontSize = 12.sp) }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Require PIN to complete tasks",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Switch(
+                            checked = requirePin,
+                            onCheckedChange = {
+                                requirePin = it
+                                Storage.setRequirePin(ctx, it)
+                            }
+                        )
                     }
                 }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            when (selectedTab) {
-                0 -> AppTimeoutManager()
-                1 -> TaskManagerUI()
+                Spacer(modifier = Modifier.height(12.dp))
+
+                PrimaryTabRow(selectedTabIndex = selectedTab) {
+                    tabs.forEachIndexed { index, title ->
+                        Tab(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            text = { Text(text = title) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (selectedTab) {
+                    0 -> AppTimeoutManager()
+                    1 -> TaskManagerUI()
+                }
             }
         }
     }
@@ -99,33 +148,38 @@ class ParentDashboardActivity : ComponentActivity() {
         var showLockedDialog by remember { mutableStateOf(false) }
 
         Column(modifier = Modifier.fillMaxSize()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search apps") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search apps") },
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 OutlinedTextField(
                     value = manualPkg,
                     onValueChange = { manualPkg = it },
                     label = { Text("Package name") },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
                 )
-                Spacer(modifier = Modifier.width(8.dp))
                 Button(onClick = {
                     if (manualPkg.isNotBlank()) {
                         selectedApps = selectedApps + manualPkg
                         Storage.setLockedApps(context, selectedApps)
+                        context.sendBroadcast(Intent(MainActivity.ACTION_TASKS_UPDATED).setPackage(context.packageName))
                         manualPkg = ""
                     }
                     showLockedDialog = true
-                }) { Text("Lock Package") }
+                }) { Text("Lock") }
             }
+
             if (showLockedDialog) {
                 AlertDialog(
                     onDismissRequest = { showLockedDialog = false },
@@ -133,10 +187,21 @@ class ParentDashboardActivity : ComponentActivity() {
                         Button(onClick = { showLockedDialog = false }) { Text(stringResource(R.string.done)) }
                     },
                     title = { Text(stringResource(R.string.apps_locked_title)) },
-                    text = { Text(selectedApps.sorted().joinToString("\n")) }
+                    text = {
+                        val appNames = selectedApps.sorted().map { pkg ->
+                            try {
+                                val appInfo = pm.getApplicationInfo(pkg, 0)
+                                pm.getApplicationLabel(appInfo).toString()
+                            } catch (e: Exception) {
+                                pkg
+                            }
+                        }
+                        Text(appNames.joinToString("\n"))
+                    }
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
+
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(apps) { app ->
                     val appName = app.loadLabel(pm).toString()
@@ -147,102 +212,114 @@ class ParentDashboardActivity : ComponentActivity() {
                         ignoreCase = true
                     ) || pkgName.contains(query, ignoreCase = true)
                     if (!matches) return@items
-                    Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = checked, onCheckedChange = { isChecked ->
-                                selectedApps =
-                                    if (isChecked) selectedApps + pkgName else selectedApps - pkgName
-                                Storage.setLockedApps(context, selectedApps)
-                            })
-                            Text(
-                                text = appName,
-                                fontSize = 16.sp,
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
-                        if (checked) {
-                            var hours by remember { mutableIntStateOf(0) }
-                            var minutes by remember { mutableIntStateOf(0) }
-                            var seconds by remember { mutableIntStateOf(0) }
-                            var showConfirm by remember { mutableStateOf(false) }
 
-                            Row(
-                                modifier = Modifier
-                                    .padding(start = 32.dp)
-                                    .fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                ScrollNumberPicker(
-                                    value = hours,
-                                    range = 0..23,
-                                    label = "H",
-                                    onValueChange = { hours = it },
-                                    modifier = Modifier.weight(1f)
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        Column(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { isChecked ->
+                                        selectedApps = if (isChecked) selectedApps + pkgName else selectedApps - pkgName
+                                        Storage.setLockedApps(context, selectedApps)
+                                        context.sendBroadcast(Intent(MainActivity.ACTION_TASKS_UPDATED).setPackage(context.packageName))
+                                    }
                                 )
-                                ScrollNumberPicker(
-                                    value = minutes,
-                                    range = 0..59,
-                                    label = "M",
-                                    onValueChange = { minutes = it },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ScrollNumberPicker(
-                                    value = seconds,
-                                    range = 0..59,
-                                    label = "S",
-                                    onValueChange = { seconds = it },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .padding(start = 32.dp, top = 8.dp)
-                                    .fillMaxWidth()
-                            ) {
-                                Button(onClick = { showConfirm = true }) { Text("Set Timeout") }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Button(onClick = {
-                                    Storage.clearBlock(context, pkgName)
-                                    blockedUntil = Storage.getBlockedUntil(context)
-                                }) { Text("Clear") }
-                            }
-
-                            if (showConfirm) {
-                                AlertDialog(
-                                    onDismissRequest = { showConfirm = false },
-                                    confirmButton = {
-                                        Button(onClick = {
-                                            showConfirm = false
-                                            val totalMs =
-                                                ((hours * 3600) + (minutes * 60) + seconds) * 1000L
-                                            if (totalMs > 0L) {
-                                                val until = System.currentTimeMillis() + totalMs
-                                                Storage.setBlockUntil(context, pkgName, until)
-                                                blockedUntil = Storage.getBlockedUntil(context)
-                                            }
-                                        }) { Text("Confirm") }
-                                    },
-                                    dismissButton = {
-                                        Button(onClick = { showConfirm = false }) { Text("Cancel") }
-                                    },
-                                    title = { Text("Confirm Timeout") },
-                                    text = { Text("Apply timeout ${hours}h ${minutes}m ${seconds}s to ${appName}?") }
-                                )
-                            }
-                        }
-                        val until = blockedUntil[pkgName]
-                        if (until != null) {
-                            val remaining = until - System.currentTimeMillis()
-                            if (remaining > 0) {
-                                val h = (remaining / 3600000)
-                                val m = ((remaining % 3600000) / 60000)
-                                val s = ((remaining % 60000) / 1000)
                                 Text(
-                                    "Remaining: ${h}h ${m}m ${s}s",
-                                    modifier = Modifier.padding(start = 32.dp)
+                                    text = appName,
+                                    fontSize = 16.sp,
+                                    modifier = Modifier.padding(start = 8.dp)
                                 )
+                            }
+                            if (checked) {
+                                var hours by remember { mutableIntStateOf(0) }
+                                var minutes by remember { mutableIntStateOf(0) }
+                                var seconds by remember { mutableIntStateOf(0) }
+                                var showConfirm by remember { mutableStateOf(false) }
+
+                                Row(
+                                    modifier = Modifier
+                                        .padding(start = 32.dp)
+                                        .fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    ScrollNumberPicker(
+                                        value = hours,
+                                        range = 0..23,
+                                        label = "H",
+                                        onValueChange = { hours = it },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ScrollNumberPicker(
+                                        value = minutes,
+                                        range = 0..59,
+                                        label = "M",
+                                        onValueChange = { minutes = it },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ScrollNumberPicker(
+                                        value = seconds,
+                                        range = 0..59,
+                                        label = "S",
+                                        onValueChange = { seconds = it },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .padding(start = 32.dp, top = 8.dp)
+                                        .fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(onClick = { showConfirm = true }) { Text("Set Timeout") }
+                                    OutlinedButton(onClick = {
+                                        Storage.clearBlock(context, pkgName)
+                                        blockedUntil = Storage.getBlockedUntil(context)
+                                    }) { Text("Clear") }
+                                }
+
+                                if (showConfirm) {
+                                    AlertDialog(
+                                        onDismissRequest = { showConfirm = false },
+                                        confirmButton = {
+                                            Button(onClick = {
+                                                showConfirm = false
+                                                val totalMs = ((hours * 3600) + (minutes * 60) + seconds) * 1000L
+                                                if (totalMs > 0L) {
+                                                    val until = System.currentTimeMillis() + totalMs
+                                                    Storage.setBlockUntil(context, pkgName, until)
+                                                    blockedUntil = Storage.getBlockedUntil(context)
+                                                }
+                                            }) { Text("Confirm") }
+                                        },
+                                        dismissButton = {
+                                            OutlinedButton(onClick = { showConfirm = false }) { Text("Cancel") }
+                                        },
+                                        title = { Text("Confirm Timeout") },
+                                        text = { Text("Apply timeout ${hours}h ${minutes}m ${seconds}s to $appName?") }
+                                    )
+                                }
+                            }
+                            val until = blockedUntil[pkgName]
+                            if (until != null) {
+                                val remaining = until - System.currentTimeMillis()
+                                if (remaining > 0) {
+                                    val h = (remaining / 3600000)
+                                    val m = ((remaining % 3600000) / 60000)
+                                    val s = ((remaining % 60000) / 1000)
+                                    Text(
+                                        "Remaining: ${h}h ${m}m ${s}s",
+                                        modifier = Modifier.padding(start = 32.dp),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }
@@ -263,7 +340,7 @@ class ParentDashboardActivity : ComponentActivity() {
             modifier = modifier.padding(end = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label)
+            Text(label, style = MaterialTheme.typography.labelSmall)
             androidx.compose.foundation.lazy.LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center
@@ -274,55 +351,95 @@ class ParentDashboardActivity : ComponentActivity() {
                         modifier = Modifier
                             .padding(2.dp)
                             .width(36.dp)
-                            .height(36.dp), contentAlignment = Alignment.Center
+                            .height(36.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Button(onClick = { onValueChange(num) }) { Text("$num") }
+                        if (num == value) {
+                            FilledTonalButton(
+                                onClick = { onValueChange(num) },
+                                contentPadding = PaddingValues(0.dp)
+                            ) { Text("$num") }
+                        } else {
+                            TextButton(
+                                onClick = { onValueChange(num) },
+                                contentPadding = PaddingValues(0.dp)
+                            ) { Text("$num") }
+                        }
                     }
                 }
             }
-            Text("$value")
+            Text("$value", fontWeight = FontWeight.Bold)
         }
     }
 
     @Composable
     fun TaskManagerUI() {
         val context = LocalContext.current
-        val tasks =
-            remember { mutableStateListOf<String>().apply { addAll(Storage.getTasks(context)) } }
+        val tasks = remember { mutableStateListOf<String>().apply { addAll(Storage.getTasks(context)) } }
         var newTask by remember { mutableStateOf("") }
 
         Column(modifier = Modifier.fillMaxSize()) {
+            if (tasks.isEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Text(
+                        "No tasks created yet",
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(tasks) { task ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(4.dp)
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
                     ) {
-                        Text(task, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                        Button(onClick = {
-                            tasks.remove(task)
-                            Storage.setTasks(context, tasks.toList())
-                        }) { Text("Remove") }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp)
+                        ) {
+                            Text(task, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = {
+                                tasks.remove(task)
+                                Storage.setTasks(context, tasks.toList())
+                                context.sendBroadcast(Intent(MainActivity.ACTION_TASKS_UPDATED).setPackage(context.packageName))
+                            }) { Text("Remove") }
+                        }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = newTask,
                     onValueChange = { newTask = it },
                     label = { Text("New Task") },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
                 )
                 Button(onClick = {
                     if (newTask.isNotBlank()) {
                         tasks.add(newTask)
                         Storage.setTasks(context, tasks.toList())
+                        context.sendBroadcast(Intent(MainActivity.ACTION_TASKS_UPDATED).setPackage(context.packageName))
                         newTask = ""
                     }
-                }, modifier = Modifier.padding(start = 8.dp)) {
+                }) {
                     Text("Add")
                 }
             }
